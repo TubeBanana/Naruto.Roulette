@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Naruto Roulette PRO</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #0d0d0d;
+    color: white;
+}
+
+h1 {
+    color: orange;
+}
+
+canvas {
+    background: #222;
+    border-radius: 50%;
+    margin-top: 20px;
+}
+
+button {
+    padding: 10px 20px;
+    margin: 10px;
+    background: orange;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.panel {
+    margin-top: 20px;
+}
+
+#log {
+    margin-top: 20px;
+    height: 120px;
+    overflow-y: auto;
+    background: #111;
+    padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍥 Naruto Roulette PRO</h1>
+
+<canvas id="wheel" width="300" height="300"></canvas>
+<br>
+<button onclick="spin()">🎡 Drehen</button>
+
+<div class="panel">
+    <h2>Ergebnis</h2>
+    <p id="result"></p>
+
+    <h3>Dein Ninja</h3>
+    <p id="playerStats"></p>
+
+    <h3>Boss</h3>
+    <p id="bossStats"></p>
+</div>
+
+<button onclick="fight()">⚔️ Kämpfen</button>
+
+<div id="log"></div>
+
+<audio id="spinSound" src="https://www.soundjay.com/buttons/button-16.mp3"></audio>
+<audio id="hitSound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+
+let sections = [
+    "Naruto","Sasuke","Sakura","Kakashi",
+    "Sharingan","Byakugan","Rinnegan",
+    "Genin","Chunin","Jonin","Kage",
+    "Team 7","Akatsuki","Anbu"
+];
+
+let angle = 0;
+let spinning = false;
+
+let player = {
+    hp: 100,
+    attack: 10,
+    level: 1,
+    name: "?"
+};
+
+let boss = null;
+
+// Zeichne Rad
+function drawWheel() {
+    let arc = Math.PI * 2 / sections.length;
+
+    for (let i = 0; i < sections.length; i++) {
+        ctx.beginPath();
+        ctx.fillStyle = i % 2 === 0 ? "orange" : "red";
+        ctx.moveTo(150,150);
+        ctx.arc(150,150,150, arc*i + angle, arc*(i+1) + angle);
+        ctx.fill();
+
+        ctx.fillStyle = "white";
+        ctx.save();
+        ctx.translate(150,150);
+        ctx.rotate(arc*i + arc/2 + angle);
+        ctx.fillText(sections[i], 50, 0);
+        ctx.restore();
+    }
+}
+
+// Spin
+function spin() {
+    if (spinning) return;
+    spinning = true;
+
+    document.getElementById("spinSound").play();
+
+    let spinAngle = Math.random() * 2000 + 2000;
+    let start = angle;
+
+    let interval = setInterval(() => {
+        angle += 0.1;
+        ctx.clearRect(0,0,300,300);
+        drawWheel();
+    }, 20);
+
+    setTimeout(() => {
+        clearInterval(interval);
+        spinning = false;
+
+        let index = Math.floor(Math.random() * sections.length);
+        let result = sections[index];
+
+        document.getElementById("result").innerText = result;
+
+        applyResult(result);
+    }, spinAngle);
+}
+
+// Ergebnis anwenden
+function applyResult(res) {
+    if (["Naruto","Sasuke","Sakura","Kakashi"].includes(res)) {
+        player.name = res;
+        player.attack += 5;
+    }
+
+    if (["Sharingan","Byakugan","Rinnegan"].includes(res)) {
+        player.attack += 10;
+    }
+
+    if (["Genin","Chunin","Jonin","Kage"].includes(res)) {
+        player.level++;
+        player.hp += 20;
+    }
+
+    if (res === "Akatsuki") {
+        spawnBoss();
+    }
+
+    updateUI();
+}
+
+// Boss erstellen
+function spawnBoss() {
+    boss = {
+        name: "Akatsuki Boss",
+        hp: 120,
+        attack: 15
+    };
+    log("⚠️ Boss erschienen!");
+}
+
+// Kampf
+function fight() {
+    if (!boss) {
+        log("Kein Boss da!");
+        return;
+    }
+
+    let damage = Math.floor(Math.random() * player.attack);
+    boss.hp -= damage;
+
+    document.getElementById("hitSound").play();
+
+    log("Du machst " + damage + " Schaden!");
+
+    if (boss.hp <= 0) {
+        log("🎉 Boss besiegt!");
+        player.level++;
+        boss = null;
+    } else {
+        let enemyDmg = Math.floor(Math.random() * boss.attack);
+        player.hp -= enemyDmg;
+        log("Boss trifft dich für " + enemyDmg);
+    }
+
+    if (player.hp <= 0) {
+        log("💀 Game Over!");
+        player.hp = 100;
+        player.level = 1;
+    }
+
+    updateUI();
+}
+
+// UI aktualisieren
+function updateUI() {
+    document.getElementById("playerStats").innerText =
+        `${player.name} | HP: ${player.hp} | ATK: ${player.attack} | LVL: ${player.level}`;
+
+    document.getElementById("bossStats").innerText =
+        boss ? `${boss.name} | HP: ${boss.hp}` : "Kein Boss aktiv";
+}
+
+// Log
+function log(text) {
+    let el = document.getElementById("log");
+    el.innerHTML += text + "<br>";
+    el.scrollTop = el.scrollHeight;
+}
+
+// Start
+drawWheel();
+updateUI();
+</script>
+
+</body>
+</html>
